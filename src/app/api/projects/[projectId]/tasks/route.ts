@@ -13,17 +13,13 @@ const tasksByProject: Record<string, Task[]> = {
   ],
 };
 
-export async function GET(
-  _req: Request,
-  { params }: { params: { projectId: string } }
-) {
+export async function GET(_req: Request, props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   return NextResponse.json(tasksByProject[params.projectId] ?? []);
 }
 
-export async function POST(
-  req: Request,
-  { params }: { params: { projectId: string } }
-) {
+export async function POST(req: Request, props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const body = await req.json();
 
   const task = {
@@ -38,10 +34,8 @@ export async function POST(
   return NextResponse.json(task, { status: 201 });
 }
 
-export async function PATCH(
-  req: Request,
-  { params }: { params: { projectId: string } }
-) {
+export async function PATCH(req: Request, props: { params: Promise<{ projectId: string }> }) {
+  const params = await props.params;
   const { taskId, status } = await req.json();
 
   const tasks = tasksByProject[params.projectId] ?? [];
