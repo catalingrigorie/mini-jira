@@ -2,6 +2,12 @@
 
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 
 type Task = {
     id: number;
@@ -13,6 +19,7 @@ export default function ProjectPage() {
     const { projectId } = useParams();
     const [tasks, setTasks] = useState<Task[]>([]);
     const [title, setTitle] = useState("");
+    const [createOpen, setCreateOpen] = useState(false);
 
     useEffect(() => {
         fetch(`/api/projects/${projectId}/tasks`)
@@ -30,6 +37,7 @@ export default function ProjectPage() {
         const task = await res.json();
         setTasks((prev) => [...prev, task]);
         setTitle("");
+        setCreateOpen(false);
     };
 
     const updateStatus = async (taskId: number, status: Task["status"]) => {
@@ -47,76 +55,106 @@ export default function ProjectPage() {
     };
 
     return (
-        <section>
-            <h1 className="text-2xl font-semibold mb-4">
-                Project {projectId}
-            </h1>
+        <section className="flex flex-1 flex-col gap-6">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+                <div>
+                    <h1 className="text-2xl font-semibold tracking-tight">Board</h1>
+                    <p className="text-sm text-muted-foreground">
+                        Project <span className="font-medium text-foreground">#{String(projectId)}</span>
+                    </p>
+                </div>
 
-            <div className="mb-4 flex gap-2">
-                <input
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="New task"
-                    className="flex-1 rounded border px-3 py-2"
-                />
-                <button
-                    onClick={addTask}
-                    className="rounded bg-blue-600 px-4 py-2 text-white"
-                >
-                    Add
-                </button>
+                <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+                    <DialogTrigger asChild>
+                        <Button>Create issue</Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                        <DialogHeader>
+                            <DialogTitle>Create issue</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-3">
+                            <div className="space-y-2">
+                                <div className="text-sm font-medium">Title</div>
+                                <Input
+                                    value={title}
+                                    onChange={(e) => setTitle(e.target.value)}
+                                    placeholder="e.g. Fix login redirect"
+                                />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                                <Button variant="secondary" onClick={() => setCreateOpen(false)}>
+                                    Cancel
+                                </Button>
+                                <Button onClick={() => title.trim() && addTask()} disabled={!title.trim()}>
+                                    Create
+                                </Button>
+                            </div>
+                        </div>
+                    </DialogContent>
+                </Dialog>
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
-                {["todo", "in-progress", "done"].map((status) => (
-                    <div key={status} className="rounded border bg-gray-50 p-3">
-                        <h2 className="mb-2 font-medium capitalize">
-                            {status.replace("-", " ")}
-                        </h2>
-
-                        <ul className="space-y-2">
-                            {tasks
-                                .filter((t) => t.status === status)
-                                .map((t) => (
-                                    <li
+            <div className="grid flex-1 gap-4 md:grid-cols-3">
+                {(["todo", "in-progress", "done"] as const).map((status) => {
+                    const items = tasks.filter((t) => t.status === status);
+                    const label = status.replace("-", " ");
+                    return (
+                        <Card key={status} className="flex h-full flex-col bg-muted/30">
+                            <CardHeader className="pb-3">
+                                <CardTitle className="flex items-center justify-between text-sm font-semibold capitalize">
+                                    <span>{label}</span>
+                                    <Badge variant="secondary">{items.length}</Badge>
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="grid gap-2 overflow-auto">
+                                {items.map((t) => (
+                                    <div
                                         key={t.id}
-                                        className="rounded bg-white p-2 shadow-sm space-y-2"
+                                        className={cn(
+                                            "rounded-md border bg-background p-3 shadow-sm",
+                                            "hover:border-foreground/20"
+                                        )}
                                     >
-                                        <div>{t.title}</div>
-
-                                        <div className="flex gap-2 text-sm">
+                                        <div className="text-sm font-medium">{t.title}</div>
+                                        <div className="mt-2 flex flex-wrap gap-1.5">
                                             {t.status !== "todo" && (
-                                                <button
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 px-2 text-xs"
                                                     onClick={() => updateStatus(t.id, "todo")}
-                                                    className="text-blue-600 hover:underline"
                                                 >
                                                     Todo
-                                                </button>
+                                                </Button>
                                             )}
-
                                             {t.status !== "in-progress" && (
-                                                <button
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 px-2 text-xs"
                                                     onClick={() => updateStatus(t.id, "in-progress")}
-                                                    className="text-blue-600 hover:underline"
                                                 >
-                                                    In Progress
-                                                </button>
+                                                    In progress
+                                                </Button>
                                             )}
-
                                             {t.status !== "done" && (
-                                                <button
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="h-7 px-2 text-xs"
                                                     onClick={() => updateStatus(t.id, "done")}
-                                                    className="text-blue-600 hover:underline"
                                                 >
                                                     Done
-                                                </button>
+                                                </Button>
                                             )}
                                         </div>
-                                    </li>
-                                ))}
-                        </ul>
-                    </div>
-                ))}
+                                    </div>
+                                ))
+                                }
+                            </CardContent>
+                        </Card>
+                    );
+                })}
             </div>
         </section>
     );

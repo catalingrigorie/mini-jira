@@ -3,6 +3,9 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -17,32 +20,35 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gray-50">
-      <div className="w-full max-w-sm rounded-lg bg-white p-8 shadow">
-        <h1 className="mb-6 text-2xl font-semibold text-gray-900">Login</h1>
+    <main className="relative flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="pointer-events-none absolute inset-0 [background:radial-gradient(circle_at_1px_1px,color-mix(in_oklab,var(--foreground)_12%,transparent)_1px,transparent_0)_0_0/24px_24px]" />
 
-        <div className="space-y-4">
-          <div>
-            <label className="mb-1 block text-sm font-medium text-gray-700">
-              Email
-            </label>
-            <input
+      <Card className="relative w-full max-w-sm shadow-sm">
+        <CardHeader>
+          <CardTitle>Sign in</CardTitle>
+          <CardDescription>Use any email to enter your workspace.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <div className="text-sm font-medium">Email</div>
+            <Input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               type="email"
               placeholder="you@example.com"
-              className="w-full rounded border px-3 py-2 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+              autoComplete="email"
             />
           </div>
 
-          <button
-            onClick={handleLogin}
-            className="w-full rounded bg-blue-600 px-4 py-2 font-medium text-white hover:bg-blue-700"
-          >
-            Login
-          </button>
-        </div>
-      </div>
+          <Button className="w-full" onClick={handleLogin} disabled={!email}>
+            Continue
+          </Button>
+
+          <p className="text-xs text-muted-foreground">
+            This is a demo auth flow (stored in localStorage).
+          </p>
+        </CardContent>
+      </Card>
     </main>
   );
 }

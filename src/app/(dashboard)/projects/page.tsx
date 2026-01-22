@@ -1,9 +1,21 @@
 "use client";
 
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { ProjectList } from "@/components/ProjectList";
 import { useState } from "react";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Trash2 } from "lucide-react";
 
 type Project = { id: number; name: string };
 
@@ -30,7 +42,7 @@ export default function ProjectsPage() {
       });
       return res.json();
     },
-    onSuccess: () => queryClient.invalidateQueries(["projects"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projects"] }),
   });
 
   // Delete project
@@ -42,42 +54,89 @@ export default function ProjectsPage() {
         body: JSON.stringify({ id }),
       });
     },
-    onSuccess: () => queryClient.invalidateQueries(["projects"]),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["projects"] }),
   });
 
   return (
-    <ProtectedRoute>
-      <section>
-        <h1 className="text-2xl font-semibold mb-4">Projects</h1>
+    <section className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Projects</h1>
+        <p className="text-sm text-muted-foreground">
+          Pick a project to view the board and manage issues.
+        </p>
+      </div>
 
-        <div className="mb-4 flex gap-2">
-          <input
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">Create project</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2 sm:flex-row">
+          <Input
             type="text"
             value={newName}
             onChange={(e) => setNewName(e.target.value)}
-            placeholder="New project name"
-            className="rounded border px-3 py-2 flex-1 focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+            placeholder="e.g. Mobile app"
           />
-          <button
+          <Button
             onClick={() => {
-              addMutation.mutate(newName);
+              if (!newName.trim()) return;
+              addMutation.mutate(newName.trim());
               setNewName("");
             }}
-            className="rounded bg-blue-600 px-4 py-2 text-white hover:bg-blue-700"
+            disabled={!newName.trim() || addMutation.isPending}
           >
-            Add
-          </button>
-        </div>
+            Create
+          </Button>
+        </CardContent>
+      </Card>
 
-        {isLoading ? (
-          <p>Loading...</p>
-        ) : (
-          <ProjectList
-            projects={projects}
-            onDelete={(id) => deleteMutation.mutate(id)}
-          />
-        )}
-      </section>
-    </ProtectedRoute>
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base">All projects</CardTitle>
+        </CardHeader>
+        <CardContent>
+          {isLoading ? (
+            <div className="grid gap-2">
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ) : projects.length === 0 ? (
+            <div className="text-sm text-muted-foreground">No projects yet.</div>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Name</TableHead>
+                  <TableHead className="w-0 text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {projects.map((p) => (
+                  <TableRow key={p.id}>
+                    <TableCell className="font-medium">
+                      <Link className="hover:underline" href={`/projects/${p.id}`}>
+                        {p.name}
+                      </Link>
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => deleteMutation.mutate(p.id)}
+                        disabled={deleteMutation.isPending}
+                        aria-label={`Delete ${p.name}`}
+                      >
+                        <Trash2 className="size-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </CardContent>
+      </Card>
+    </section>
   );
 }
