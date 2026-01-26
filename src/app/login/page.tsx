@@ -1,21 +1,19 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/context/AuthContext";
+import { login } from "@/app/auth-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
-  const { login } = useAuth();
-  const router = useRouter();
+  const [isPending, setIsPending] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (email) {
-      login(email);
-      router.push("/projects");
+      setIsPending(true);
+      await login(email);
     }
   };
 
@@ -37,15 +35,16 @@ export default function LoginPage() {
               type="email"
               placeholder="you@example.com"
               autoComplete="email"
+              disabled={isPending}
             />
           </div>
 
-          <Button className="w-full" onClick={handleLogin} disabled={!email}>
-            Continue
+          <Button className="w-full" onClick={handleLogin} disabled={!email || isPending}>
+            {isPending ? "Signing in..." : "Continue"}
           </Button>
 
           <p className="text-xs text-muted-foreground">
-            This is a demo auth flow (stored in localStorage).
+            This is a demo auth flow.
           </p>
         </CardContent>
       </Card>

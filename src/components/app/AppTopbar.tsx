@@ -1,9 +1,7 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { Search } from "lucide-react";
-
-import { useAuth } from "@/context/AuthContext";
+import { logout } from "@/app/auth-actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,14 +16,14 @@ import { Input } from "@/components/ui/input";
 
 export function AppTopbar({
   onOpenSidebar,
+  userEmail,
 }: {
   onOpenSidebar?: () => void;
+  userEmail?: string;
 }) {
-  const { user, logout } = useAuth();
-  const router = useRouter();
 
   const initials =
-    user?.email
+    userEmail
       ?.split("@")[0]
       ?.split(/[._-]/)
       .filter(Boolean)
@@ -55,7 +53,7 @@ export function AppTopbar({
               <AvatarFallback>{initials}</AvatarFallback>
             </Avatar>
             <span className="hidden text-sm text-muted-foreground sm:inline">
-              {user?.email ?? "Guest"}
+              {userEmail ?? "Guest"}
             </span>
           </Button>
         </DropdownMenuTrigger>
@@ -63,9 +61,8 @@ export function AppTopbar({
           <DropdownMenuLabel>Account</DropdownMenuLabel>
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            onClick={() => {
-              logout();
-              router.push("/login");
+            onClick={async () => {
+              await logout();
             }}
           >
             Log out
